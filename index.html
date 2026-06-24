@@ -31,20 +31,20 @@
 
   /* Viewport that clips the sliding track */
   #viewport{
-    position:relative; width:min(96vw, 168vh); aspect-ratio:2400/1463;
+    position:relative; width:min(86vw, 150vh); aspect-ratio:2400/1463;
     overflow:hidden; cursor:grab;
     box-shadow:0 30px 80px -24px rgba(0,0,0,.7);
   }
   #viewport.dragging{ cursor:grabbing; }
-  body.rotated #viewport{ width:min(98vh, 175vw); }
+  body.rotated #viewport{ width:min(90vh, 160vw); }
   #track{
     display:flex; height:100%; will-change:transform;
   }
   .slide{
-    position:relative; flex:0 0 100%; height:100%; background:#fff; overflow:hidden;
+    position:relative; flex:0 0 100%; height:100%; background:#f4efe4; overflow:hidden;
   }
   .slide img{
-    position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block;
+    position:absolute; inset:0; width:100%; height:100%; object-fit:contain; display:block;
     will-change:transform;
   }
   /* subtle film-edge between spreads */
@@ -153,13 +153,6 @@
   function setTransform(px, animate){
     track.style.transition = animate ? ('transform '+DUR+'ms '+EASE) : 'none';
     track.style.transform = 'translate3d(' + px + 'px,0,0)';
-    // gentle parallax on the images for editorial depth
-    var base = -idx * W;
-    for (var i=0;i<N;i++){
-      var rel = (px - (-i*W)); // distance of slide i from viewport-left
-      var shift = (rel / W) * -28; // px
-      imgs[i].style.transform = 'translateX(' + shift + 'px) scale(1.06)';
-    }
   }
 
   function render(animate){
