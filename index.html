@@ -64,13 +64,6 @@
   #prev{ left:max(18px,2vw); }
   #next{ right:max(18px,2vw); }
 
-  #credit{
-    position:absolute; left:0; right:0; bottom:62px; text-align:center; z-index:40;
-    pointer-events:none; transition:opacity .6s ease; opacity:0;
-  }
-  #credit span{ font-family:'Cormorant Garamond',serif; font-style:italic; font-size:21px; letter-spacing:1.5px; color:#7c2a23; }
-  body.rotated #credit{ bottom:52px; }
-
   #bottombar{
     position:absolute; bottom:24px; left:0; right:0; z-index:50;
     display:flex; align-items:center; justify-content:center; gap:18px; color:#cdbfae;
@@ -99,8 +92,6 @@
   <button id="prev" class="nav" aria-label="이전">‹</button>
   <button id="next" class="nav" aria-label="다음">›</button>
 
-  <div id="credit"><span>design by bang sunghun</span></div>
-
   <div id="bottombar">
     <span id="label">01 / 15</span>
     <div id="dots"></div>
@@ -109,7 +100,7 @@
 
 <script>
 (function(){
-  var N = 15;
+  var IMG_COUNT = 16;
   var idx = 0;
   var EASE = 'cubic-bezier(.62,.04,.21,1)'; // Vogue-smooth
   var DUR = 720; // a touch faster
@@ -118,20 +109,34 @@
   var viewport = document.getElementById('viewport');
   var dotsWrap = document.getElementById('dots');
   var label = document.getElementById('label');
-  var credit = document.getElementById('credit');
 
-  function src(i){ return 'spread-' + String(i+1).padStart(2,'0') + '.jpg'; }
+  function pad(n){ return String(n).padStart(2,'0'); }
+
+  // slide list: first slide is the intro video, then 16 artwork spreads
+  var slidesData = [{ type:'video', src:'intro.mp4' }];
+  for (var k=0;k<IMG_COUNT;k++) slidesData.push({ type:'img', src:'spread-'+pad(k+1)+'.jpg' });
+  var N = slidesData.length;
 
   // build slides
-  var imgs = [];
+  var videoEl = null;
   for (var i=0;i<N;i++){
     var s = document.createElement('div');
     s.className = 'slide';
-    var im = document.createElement('img');
-    im.src = src(i); im.alt = 'page ' + (i+1);
-    s.appendChild(im);
+    if (slidesData[i].type === 'video'){
+      var v = document.createElement('video');
+      v.src = slidesData[i].src;
+      v.muted = true; v.loop = true; v.autoplay = true;
+      v.setAttribute('playsinline',''); v.setAttribute('webkit-playsinline','');
+      v.setAttribute('preload','auto');
+      v.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;background:#fff;';
+      s.appendChild(v);
+      videoEl = v;
+    } else {
+      var im = document.createElement('img');
+      im.src = slidesData[i].src; im.alt = 'page ' + i;
+      s.appendChild(im);
+    }
     track.appendChild(s);
-    imgs.push(im);
   }
 
   // dots
@@ -160,7 +165,11 @@
     setTransform(-idx*W, animate);
     for (var i=0;i<N;i++) dots[i].className = (i===idx) ? 'on' : '';
     label.textContent = String(idx+1).padStart(2,'0') + ' / ' + String(N).padStart(2,'0');
-    credit.style.opacity = (idx === N-1) ? '1' : '0';
+    // play the intro video only while it's the active slide
+    if (videoEl){
+      if (idx === 0){ var p = videoEl.play(); if (p && p.catch) p.catch(function(){}); }
+      else { videoEl.pause(); }
+    }
   }
 
   function go(i){
@@ -228,9 +237,8 @@
   window.addEventListener('orientationchange', applyOrientation);
   var _r; window.addEventListener('resize', function(){ clearTimeout(_r); _r=setTimeout(applyOrientation,80); });
 
-  // preload then layout
-  var loaded=0;
-  imgs.forEach(function(im){ if(im.complete) loaded++; else im.addEventListener('load', function(){ loaded++; }); });
+  // preload artwork images
+  for (var pi=1;pi<=IMG_COUNT;pi++){ var pim = new Image(); pim.src = 'spread-'+pad(pi)+'.jpg'; }
   applyOrientation();
   render(false);
 })();
